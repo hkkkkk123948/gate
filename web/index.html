@@ -87,18 +87,21 @@
     .pill.res { color: #1a7f37; border-color: #b7e4c7; background: #eefbf1; }
     .pill.dc { color: #9a6700; border-color: #f0d69a; background: #fff8e5; }
     .node {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      padding: 9px 14px;
+      padding: 14px;
       border-top: 1px solid #f0f2f4;
       font-size: 13px;
     }
-    .node:first-child { border-top: none; }
-    .host { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .fields { display: grid; grid-template-columns: minmax(0,2.2fr) minmax(0,1.35fr) repeat(3,minmax(75px,.6fr)); gap: 6px; }
+    .field { text-align: left; padding: 6px 10px; min-width: 0; background: #f6f8fa; }
+    .field:hover { background: #eaf2fc; border-color: #8cb7e8; }
+    .field-label { display: block; color: #526477; font-size: 12px; }
+    .field code { display: block; color: #162b43; font: 600 14px/1.6 Consolas,monospace; overflow-wrap: anywhere; }
+    .node-foot, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+    .node-foot { margin-top: 8px; }
+    .actions { margin-left: auto; gap: 5px; }
+    .actions .primary { color: #0756a5; border-color: #b0c9e7; }
+    .manual-help { margin: 8px 0 14px; font-size: 13px; color: #465669; }
     .muted { color: #656d76; }
-    .grow { flex: 1 1 auto; }
     .empty { color: #656d76; text-align: center; padding: 40px 0; }
     footer { margin-top: 24px; color: #656d76; font-size: 12px; }
     footer code { background: #eef1f4; padding: 1px 6px; border-radius: 6px; }
@@ -117,6 +120,11 @@
       pointer-events: none;
     }
     .toast.show { opacity: 1; }
+    @media (max-width: 720px) {
+      .fields { grid-template-columns: repeat(3,minmax(0,1fr)); }
+      .field:first-child { grid-column: span 2; }
+      .actions { width: 100%; margin-left: 0; }
+    }
     @media (max-width: 520px) {
       body { padding: 14px; }
       .node { padding: 8px 12px; }
@@ -136,7 +144,7 @@
     <div class="stats" id="stats"></div>
 
     <div class="toolbar">
-      <input id="search" type="search" placeholder="搜索主机 / 国家 / 运营商，例如 japan、ntt" />
+      <input id="search" type="search" placeholder="搜索域名、IP、国家或运营商" />
       <button data-filter="all" class="active">全部</button>
       <button data-filter="residential">住宅</button>
       <button data-filter="datacenter">机房</button>
@@ -146,6 +154,7 @@
       <button id="refresh">刷新</button>
     </div>
 
+    <p class="manual-help">协议选 <strong>SSTP</strong>。点字段可单独复制。在 Windows 添加 VPN 时，点「复制 Windows 地址」即可取得域名和端口。</p>
     <div id="list"><div class="empty">加载中…</div></div>
 
     <footer>
@@ -153,7 +162,7 @@
       <div id="foot">本页面每 5 分钟自动检查一次更新；数据仅供参考，节点可用性与出口属性可能随时变化。</div>
     </footer>
   </div>
-  <div class="toast" id="toast"></div>
+  <div class="toast" id="toast" role="status"></div>
 
   <script>
     (function () {
@@ -177,10 +186,11 @@
         setTimeout(function () { el.classList.remove('show'); }, 1800);
       }
 
-      function copyText(text) {
+      function copyText(text, message) {
+        var success = message || ('已复制 ' + text.split('\n').length + ' 行');
         if (navigator.clipboard && window.isSecureContext) {
           navigator.clipboard.writeText(text).then(function () {
-            toast('已复制 ' + text.split('\n').length + ' 行');
+            toast(success);
           }, function () { toast('复制失败，请手动选择'); });
           return;
         }
@@ -191,8 +201,7 @@
         document.body.appendChild(area);
         area.select();
         try {
-          document.execCommand('copy');
-          toast('已复制 ' + text.split('\n').length + ' 行');
+          toast(document.execCommand('copy') ? success : '复制失败，请手动选择');
         } catch (err) {
           toast('复制失败，请手动选择');
         }
@@ -201,6 +210,13 @@
 
       function statCard(label, value) {
         return '<div class="stat"><div class="k">' + esc(label) + '</div><div class="v">' + esc(value) + '</div></div>';
+      }
+
+      function copyField(label, value) {
+        var attributes = value ? ' data-copy="' + esc(value) + '" data-feedback="已复制' + esc(label) +
+          '" title="复制' + esc(label) + '"' : ' disabled';
+        return '<button type="button" class="field"' + attributes + '><span class="field-label">' +
+          esc(label) + '</span><code>' + esc(value || '—') + '</code></button>';
       }
 
       function renderStats() {
@@ -230,7 +246,7 @@
         if (state.filter !== 'all' && node.residential !== state.filter) return false;
         if (!state.keyword) return true;
         var text = [
-          node.host, node.port, country.code, country.name,
+          node.host, node.ip, node.port, country.code, country.name,
           node.exit && node.exit.org, node.exit && node.exit.country,
           node.exit && node.exit.city
         ].join(' ').toLowerCase();
@@ -269,16 +285,21 @@
               : '';
             var org = n.exit && n.exit.org ? esc(n.exit.org) : '';
             var exitCountry = n.exit && n.exit.country ? esc(n.exit.country) : '';
-            html += '<div class="node">' +
-              '<span class="host">' + esc(n.host) + ':' + esc(n.port) + '</span>' +
+            var address = n.host + ':' + n.port;
+            html += '<div class="node"><div class="fields">' +
+              copyField('服务器域名', n.host) + copyField('节点 IP', n.ip) + copyField('端口', n.port) +
+              copyField('用户名', 'vpn') + copyField('密码', 'vpn') +
+              '</div><div class="node-foot">' +
               '<span class="pill ' + (n.residential === 'residential' ? 'res' : (n.residential === 'datacenter' ? 'dc' : '')) + '">' + kind + '</span>' +
               '<span class="muted">' + latency + '</span>' +
               (speed ? '<span class="muted" title="VPN Gate 上报带宽">' + esc(speed) + '</span>' : '') +
               (exitCountry ? '<span class="muted">出口 ' + exitCountry + '</span>' : '') +
-              (org ? '<span class="muted grow">' + org + '</span>' : '<span class="grow"></span>') +
-              '<button class="copy" data-link="' + esc('sstp://vpn:vpn@' + n.host + ':' + n.port) + '">复制</button>' +
-              profile +
-              '</div>';
+              (org ? '<span class="muted">' + org + '</span>' : '') +
+              '<div class="actions"><button class="primary" data-copy="' + esc(address) +
+              '" data-feedback="已复制 Windows 服务器地址">复制 Windows 地址</button>' +
+              '<button data-copy="' + esc('sstp://vpn:vpn@' + address) +
+              '" data-feedback="已复制 SSTP 链接">复制 SSTP 链接</button>' +
+              profile + '</div></div></div>';
           });
           html += '</section>';
         });
@@ -287,12 +308,6 @@
           html = '<div class="empty">没有匹配的节点</div>';
         }
         list.innerHTML = html;
-
-        list.querySelectorAll('button.copy').forEach(function (btn) {
-          btn.addEventListener('click', function () {
-            copyText(btn.getAttribute('data-link'));
-          });
-        });
 
         var allLinks = [];
         groups.forEach(function (g) {
@@ -326,6 +341,11 @@
               '<br /><br />若刚部署完成，请等待 1–2 分钟后刷新。</div>';
           });
       }
+
+      document.getElementById('list').addEventListener('click', function (event) {
+        var button = event.target.closest('button[data-copy]');
+        if (button) copyText(button.dataset.copy, button.dataset.feedback);
+      });
 
       document.getElementById('search').addEventListener('input', function (e) {
         state.keyword = String(e.target.value || '').trim().toLowerCase();
