@@ -1,376 +1,236 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VPN Gate SSTP 节点检测 · 住宅/机房</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      padding: 24px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-      color: #1f2328;
-      background: #f6f8fa;
-      line-height: 1.6;
-    }
-    .wrap { max-width: 1120px; margin: 0 auto; }
-    header { margin-bottom: 20px; }
-    h1 { font-size: 22px; margin: 0 0 6px; }
-    .sub { color: #656d76; font-size: 13px; }
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-      gap: 10px;
-      margin: 18px 0;
-    }
-    .stat {
-      background: #fff;
-      border: 1px solid #d0d7de;
-      border-radius: 10px;
-      padding: 12px 14px;
-    }
-    .stat .k { font-size: 12px; color: #656d76; }
-    .stat .v { font-size: 22px; font-weight: 600; margin-top: 2px; }
-    .toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      margin: 16px 0;
-    }
-    .toolbar input {
-      flex: 1 1 220px;
-      min-width: 180px;
-      padding: 8px 10px;
-      border: 1px solid #d0d7de;
-      border-radius: 8px;
-      font-size: 14px;
-      background: #fff;
-    }
-    button, .btn {
-      padding: 7px 12px;
-      border: 1px solid #d0d7de;
-      border-radius: 8px;
-      background: #fff;
-      font-size: 13px;
-      cursor: pointer;
-      color: #1f2328;
-      text-decoration: none;
-    }
-    button:hover, .btn:hover { background: #f3f4f6; }
-    button.active { background: #0969da; border-color: #0969da; color: #fff; }
-    .country {
-      background: #fff;
-      border: 1px solid #d0d7de;
-      border-radius: 10px;
-      margin-bottom: 12px;
-      overflow: hidden;
-    }
-    .country-head {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      padding: 12px 14px;
-      border-bottom: 1px solid #eaeef2;
-    }
-    .country-head strong { font-size: 15px; }
-    .pill {
-      font-size: 11px;
-      padding: 1px 8px;
-      border-radius: 999px;
-      border: 1px solid #d0d7de;
-      color: #656d76;
-      background: #f6f8fa;
-    }
-    .pill.res { color: #1a7f37; border-color: #b7e4c7; background: #eefbf1; }
-    .pill.dc { color: #9a6700; border-color: #f0d69a; background: #fff8e5; }
-    .node {
-      padding: 14px;
-      border-top: 1px solid #f0f2f4;
-      font-size: 13px;
-    }
-    .fields { display: grid; grid-template-columns: minmax(0,2.2fr) minmax(0,1.35fr) repeat(3,minmax(75px,.6fr)); gap: 6px; }
-    .field { text-align: left; padding: 6px 10px; min-width: 0; background: #f6f8fa; }
-    .field:hover { background: #eaf2fc; border-color: #8cb7e8; }
-    .field-label { display: block; color: #526477; font-size: 12px; }
-    .field code { display: block; color: #162b43; font: 600 14px/1.6 Consolas,monospace; overflow-wrap: anywhere; }
-    .node-foot, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
-    .node-foot { margin-top: 8px; }
-    .actions { margin-left: auto; gap: 5px; }
-    .actions .primary { color: #0756a5; border-color: #b0c9e7; }
-    .manual-help { margin: 8px 0 14px; font-size: 13px; color: #465669; }
-    .muted { color: #656d76; }
-    .empty { color: #656d76; text-align: center; padding: 40px 0; }
-    footer { margin-top: 24px; color: #656d76; font-size: 12px; }
-    footer code { background: #eef1f4; padding: 1px 6px; border-radius: 6px; }
-    .toast {
-      position: fixed;
-      left: 50%;
-      bottom: 24px;
-      transform: translateX(-50%);
-      background: #1f2328;
-      color: #fff;
-      padding: 8px 16px;
-      border-radius: 999px;
-      font-size: 13px;
-      opacity: 0;
-      transition: opacity .2s;
-      pointer-events: none;
-    }
-    .toast.show { opacity: 1; }
-    @media (max-width: 720px) {
-      .fields { grid-template-columns: repeat(3,minmax(0,1fr)); }
-      .field:first-child { grid-column: span 2; }
-      .actions { width: 100%; margin-left: 0; }
-    }
-    @media (max-width: 520px) {
-      body { padding: 14px; }
-      .node { padding: 8px 12px; }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123e3a">
+<title>SSTP 节点面板 · VPN Gate</title>
+<style>
+:root{--ink:#192e2b;--muted:#586d68;--line:#dbe4df;--brand:#006e58;--pale:#e6f5eb;--mono:Consolas,"SFMono-Regular",monospace}
+*{box-sizing:border-box}
+body{margin:0;background:#f5f7f4;color:var(--ink);font:14px/1.55 Inter,"Segoe UI","Microsoft YaHei",sans-serif}
+button,input,select{font:inherit;color:inherit}
+button,a,input,select{touch-action:manipulation}
+button,a.btn,select{cursor:pointer}
+button,.btn,select,input{background:#fff;border:1px solid var(--line);border-radius:7px}
+button,.btn,select{padding:7px 12px}
+button:hover,.btn:hover,select:hover{border-color:#83afa0;background:#f0f7f1}
+:focus-visible{outline:3px solid #139d80;outline-offset:2px}
+button:disabled{opacity:.48;cursor:default}
+a{color:var(--brand);text-underline-offset:3px}
+main,.bar{width:min(1220px,calc(100% - 64px));margin:auto}
+header{background:#fff;border-bottom:1px solid var(--line)}
+.bar,.brand,.bar-actions,.section-heading,.panel-head,.pagination,.meta,.detail-title{display:flex;align-items:center}
+.bar{min-height:60px;justify-content:space-between;gap:12px}
+.brand{font-size:18px;font-weight:750;letter-spacing:-.6px;gap:10px}
+.mark{position:relative;background:#006c55;width:29px;height:29px;border-radius:8px;display:grid;place-items:center}
+.mark:before,.mark:after{content:"";border:2px solid #d7f8d4;width:8px;height:12px;transform:skewY(-20deg);border-radius:2px}
+.mark:after{position:absolute;margin:5px 0 0 6px;background:#006c55}
+.bar-actions{gap:12px}.bar-actions a{color:var(--muted);font-weight:600}
+main{padding:26px 0 32px}
+.overview{background:#123e3a;color:white;border-radius:16px;padding:26px 32px;display:grid;grid-template-columns:1.05fr 1fr;gap:28px;align-items:center}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(23px,3vw,34px);line-height:1.3;letter-spacing:-1px}h2{font-size:21px;letter-spacing:-.6px}
+.metrics{display:flex;gap:30px;margin-top:18px}
+.metric{display:grid;gap:2px}.metric b{font:600 26px/1.15 var(--mono);color:#e4f8df}.metric span,.distribution small{color:#c4d9d4;font-size:12px}
+.distribution{border-left:1px solid #42645f;padding-left:32px}.distribution h3{font-size:14px;margin-bottom:12px}
+.track{height:10px;display:flex;gap:2px;border-radius:4px;overflow:hidden;background:#2e5550}.track i{min-width:2px}.legend{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:10px}.legend span{font-size:12px;color:#e1efe9}.legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
+.section-heading{margin:22px 0 12px;gap:14px;justify-content:space-between}.meta{gap:10px;color:var(--muted);font-size:12px}
+.workspace{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(330px,1fr);align-items:start;gap:16px}
+.catalog,.detail{min-width:0;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.detail:not([hidden]){position:sticky;top:12px}.detail-accent{height:4px;background:#168569}
+.filters{padding:16px;display:grid;gap:10px;border-bottom:1px solid var(--line)}
+.search{padding:8px 12px;width:100%;background:#fafcf9}
+.controls{display:flex;gap:7px;flex-wrap:wrap}.controls select{max-width:100%;font-size:13px;padding:5px 6px}
+.row{width:100%;display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;padding:12px 16px;background:#fff;border:0;border-bottom:1px solid #e8eeea;border-radius:0}
+.row.selected{background:#eaf6ed;box-shadow:inset 3px 0 #008663}.row:focus-visible{outline-offset:-3px}.region{display:grid;place-items:center;background:#eff3ef;color:#395850;border:1px solid #d8e3dc;border-radius:8px;width:38px;height:36px;font:600 14px var(--mono)}
+.selected .region{background:#d2ebdb;border-color:#b9dbc6;color:#195b42}
+.row-main{min-width:0}.row-main b,.row-main small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row-main b{font:600 15px/1.5 var(--mono)}.row-main small,.row-end small,.help,.pagination,.note{font-size:12px;color:var(--muted)}
+.row-end{text-align:right}.row-end b,.row-end small{display:block}.row-end b{font:600 13px/1.5 var(--mono);color:#155d48}
+.pagination{padding:10px 16px;justify-content:space-between;gap:6px}.pagination button{padding:4px 10px;margin-left:4px}
+.detail-inner{padding:20px}.panel-head{justify-content:space-between;gap:8px;margin-bottom:14px}.panel-head h3{font-size:17px}.protocol{background:var(--pale);border-radius:5px;padding:2px 8px;color:#126045;font:600 12px/1.6 var(--mono)}
+.detail-title{gap:9px;flex-wrap:wrap}.detail-title strong{font-size:21px}.detail-meta{color:var(--muted);font-size:12px;overflow-wrap:anywhere;margin:2px 0 14px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:8px 0 14px}
+.field{position:relative;min-width:0;text-align:left;padding:8px 25px 8px 11px;background:#f8faf7}
+.field:first-child{grid-column:1/-1}.field-label,.field code{display:block}.field-label{font-size:12px;color:var(--muted)}.field code{font:600 15px/1.5 var(--mono);overflow-wrap:anywhere}
+.field:after,.field:before{content:"";position:absolute;width:7px;height:9px;border:1px solid #78948a;border-radius:2px;right:10px;top:50%;margin-top:-4px;background:inherit}.field:before{transform:translate(-3px,-3px)}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}.actions button{font-size:13px;font-weight:650}.actions .primary{background:var(--brand);color:white;border-color:var(--brand)}.actions .primary:hover{background:#005540}
+.download{display:inline-block;margin-top:10px;font-size:13px}
+details{margin-top:18px;border-top:1px solid var(--line);padding:12px 0;color:var(--muted);font-size:13px}summary{cursor:pointer;width:fit-content}details p{margin:8px 0;overflow-wrap:anywhere}details a{margin-right:12px}
+.empty{padding:30px 16px;text-align:center;color:var(--muted)}.empty button{margin:8px auto 0;display:block}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#183630;color:#fff;border-radius:8px;padding:9px 18px;pointer-events:none;opacity:0;z-index:4}.toast.show{opacity:1}.toast{width:max-content;max-width:calc(100% - 24px);text-align:center}
+@media(max-width:850px){main,.bar{width:calc(100% - 32px)}.workspace{grid-template-columns:minmax(0,1.1fr) minmax(300px,1fr);gap:10px}.detail-inner{padding:15px}.metrics{gap:20px}}
+@media(max-width:700px){main,.bar{width:calc(100% - 24px)}main{padding-top:12px}.bar{min-height:50px}.overview{padding:17px 18px;display:block;border-radius:12px}.metrics{justify-content:space-between;margin-top:12px}.metric b{font-size:22px}.distribution{display:none}.workspace{display:block}.section-heading{align-items:flex-start;margin:16px 0 9px;gap:6px}.meta{gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:64%}.meta button{padding:3px 8px}.filters{padding:10px}.row{padding:10px;gap:8px}.detail:not([hidden]){position:static;border:0;border-bottom:2px solid #cde3d4;border-radius:0}.detail-accent{display:none}.detail-inner{padding:12px}.detail-title strong{font-size:17px}.panel-head{margin-bottom:6px}.detail-meta{margin-bottom:6px}.fields{gap:5px}.actions button{padding:8px 4px}.controls{gap:4px}.controls select{font-size:12px;padding:5px 2px}.bar-actions{gap:8px}.bar-actions button,.bar-actions a{font-size:12px}.pagination{padding:9px}.row-main b{font-size:14px}}
+</style>
 </head>
 <body>
-  <div class="wrap">
-    <header>
-      <h1>VPN Gate SSTP 节点检测</h1>
-      <div class="sub">
-        数据来自 VPN Gate（TCP/SSTP 端口），由 Cloudflare Worker 实测出口。
-        <span id="meta">加载中…</span>
-      </div>
-    </header>
+<header><div class="bar"><div class="brand"><span class="mark" aria-hidden="true"></span>VPN Gate</div><div class="bar-actions"><a href="hosts.txt">订阅文件</a><button id="copy-all" disabled>复制全部链接</button></div></div></header>
+<main>
+<section class="overview" aria-labelledby="title"><div><h1 id="title">SSTP 节点面板</h1><div class="metrics" id="stats"></div></div><div class="distribution"><h3>可用节点地区分布</h3><div class="track" aria-hidden="true" id="track"></div><div class="legend" id="legend"></div></div></section>
+<div class="section-heading"><h2 id="list-title">节点列表</h2><div class="meta"><span id="meta" role="status">正在读取检测结果…</span><button id="refresh">刷新</button></div></div>
+<div class="workspace"><section class="catalog" aria-labelledby="list-title">
+<div class="filters"><input class="search" id="search" type="search" placeholder="搜索 IP、域名、地区或运营商" aria-label="搜索节点"><div class="controls">
+<select id="region" aria-label="地区"><option value="">全部地区</option></select>
+<select id="kind" aria-label="出口类型"><option value="">全部出口</option><option value="residential">住宅出口</option><option value="datacenter">机房出口</option><option value="unknown">未识别出口</option></select>
+<select id="sort" aria-label="节点排序"><option value="latency">检测延迟从低到高</option><option value="speed">上报带宽从高到低</option></select></div></div>
+<div id="list"></div><div class="pagination"><span id="count"></span><div><button id="prev" disabled>上一页</button><button id="next" disabled>下一页</button></div></div></section>
+<div id="dock"><section class="detail node" id="detail" aria-label="所选节点的连接参数" hidden></section></div></div>
+<details><summary>检测信息与订阅地址</summary><p id="run"></p><a id="sub-url" href="hosts.txt">订阅地址</a></details></main>
+<div class="toast" id="toast" role="status"></div>
 
-    <div class="stats" id="stats"></div>
-
-    <div class="toolbar">
-      <input id="search" type="search" placeholder="搜索域名、IP、国家或运营商" />
-      <button data-filter="all" class="active">全部</button>
-      <button data-filter="residential">住宅</button>
-      <button data-filter="datacenter">机房</button>
-      <button data-filter="unknown">未识别</button>
-      <button id="copy-all">复制全部链接</button>
-      <a class="btn" href="hosts.txt">打开 hosts.txt</a>
-      <button id="refresh">刷新</button>
-    </div>
-
-    <p class="manual-help">协议选 <strong>SSTP</strong>。点字段可单独复制。在 Windows 添加 VPN 时，点「复制 Windows 地址」即可取得域名和端口。</p>
-    <div id="list"><div class="empty">加载中…</div></div>
-
-    <footer>
-      <div>订阅地址：<code id="sub-url">…</code></div>
-      <div id="foot">本页面每 5 分钟自动检查一次更新；数据仅供参考，节点可用性与出口属性可能随时变化。</div>
-    </footer>
-  </div>
-  <div class="toast" id="toast" role="status"></div>
-
-  <script>
-    (function () {
-      'use strict';
-
-      var state = { data: null, filter: 'all', keyword: '', timer: null };
-
-      function esc(value) {
-        return String(value == null ? '' : value)
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#39;');
-      }
-
-      function toast(message) {
-        var el = document.getElementById('toast');
-        el.textContent = message;
-        el.classList.add('show');
-        setTimeout(function () { el.classList.remove('show'); }, 1800);
-      }
-
-      function copyText(text, message) {
-        var success = message || ('已复制 ' + text.split('\n').length + ' 行');
-        if (navigator.clipboard && window.isSecureContext) {
-          navigator.clipboard.writeText(text).then(function () {
-            toast(success);
-          }, function () { toast('复制失败，请手动选择'); });
-          return;
-        }
-        var area = document.createElement('textarea');
-        area.value = text;
-        area.style.position = 'fixed';
-        area.style.opacity = '0';
-        document.body.appendChild(area);
-        area.select();
-        try {
-          toast(document.execCommand('copy') ? success : '复制失败，请手动选择');
-        } catch (err) {
-          toast('复制失败，请手动选择');
-        }
-        document.body.removeChild(area);
-      }
-
-      function statCard(label, value) {
-        return '<div class="stat"><div class="k">' + esc(label) + '</div><div class="v">' + esc(value) + '</div></div>';
-      }
-
-      function copyField(label, value) {
-        var attributes = value ? ' data-copy="' + esc(value) + '" data-feedback="已复制' + esc(label) +
-          '" title="复制' + esc(label) + '"' : ' disabled';
-        return '<button type="button" class="field"' + attributes + '><span class="field-label">' +
-          esc(label) + '</span><code>' + esc(value || '—') + '</code></button>';
-      }
-
-      function renderStats() {
-        var d = state.data;
-        if (!d) return;
-        var s = d.stats || {};
-        var items = [
-          ['可用节点', s.success != null ? s.success : 0],
-          ['国家/地区', s.countries != null ? s.countries : 0],
-          ['住宅出口', s.residential_est != null ? s.residential_est : 0],
-          ['机房出口', s.datacenter_est != null ? s.datacenter_est : 0],
-          ['已检测', s.checked != null ? s.checked : 0],
-          ['失败', s.failed != null ? s.failed : 0],
-          ['耗时', (d.duration_s != null ? d.duration_s : '?') + 's']
-        ];
-        document.getElementById('stats').innerHTML = items.map(function (it) {
-          return statCard(it[0], it[1]);
-        }).join('');
-        document.getElementById('meta').textContent =
-          '最后更新：' + (d.generated_at || '未知') +
-          '｜数据源：' + (d.source || '未知') +
-          '｜Worker：' + (d.worker_host || '未知');
-        document.getElementById('sub-url').textContent = new URL('hosts.txt', location.href).href;
-      }
-
-      function nodeMatches(node, country) {
-        if (state.filter !== 'all' && node.residential !== state.filter) return false;
-        if (!state.keyword) return true;
-        var text = [
-          node.host, node.ip, node.port, country.code, country.name,
-          node.exit && node.exit.org, node.exit && node.exit.country,
-          node.exit && node.exit.city
-        ].join(' ').toLowerCase();
-        return text.indexOf(state.keyword) !== -1;
-      }
-
-      function render() {
-        var d = state.data;
-        var list = document.getElementById('list');
-        if (!d) return;
-        var groups = Object.keys(d.countries || {}).map(function (key) {
-          return d.countries[key];
-        }).sort(function (a, b) { return (b.count || 0) - (a.count || 0); });
-
-        var html = '';
-        var total = 0;
-        groups.forEach(function (g) {
-          var nodes = (g.nodes || []).filter(function (n) { return nodeMatches(n, g); });
-          if (!nodes.length) return;
-          total += nodes.length;
-          var name = g.name || g.code || '未知';
-          html += '<section class="country"><div class="country-head">' +
-            '<strong>' + esc(name) + '</strong>' +
-            '<span class="pill">' + esc(g.code || '??') + '</span>' +
-            '<span class="pill">共 ' + esc(nodes.length) + ' 个</span>' +
-            '<span class="pill res">住宅 ' + esc(g.residential || 0) + '</span>' +
-            '<span class="pill dc">机房 ' + esc(g.datacenter || 0) + '</span>' +
-            '</div>';
-          nodes.forEach(function (n) {
-            var kind = n.residential === 'residential' ? '住宅'
-              : (n.residential === 'datacenter' ? '机房' : '未知');
-            var latency = n.latency_ms != null ? esc(n.latency_ms) + ' ms' : '—';
-            var speed = n.speed_bps != null ? (n.speed_bps / 1000000).toFixed(1) + ' Mbps' : '';
-            var profile = /^ovpn\/[0-9a-f]{64}\.ovpn$/.test(n.ovpn_path || '')
-              ? '<a class="btn" href="' + esc(n.ovpn_path) + '" download="' + esc(n.host + '-' + n.port) + '.ovpn">下载 .ovpn</a>'
-              : '';
-            var org = n.exit && n.exit.org ? esc(n.exit.org) : '';
-            var exitCountry = n.exit && n.exit.country ? esc(n.exit.country) : '';
-            var address = n.host + ':' + n.port;
-            html += '<div class="node"><div class="fields">' +
-              copyField('服务器域名', n.host) + copyField('节点 IP', n.ip) + copyField('端口', n.port) +
-              copyField('用户名', 'vpn') + copyField('密码', 'vpn') +
-              '</div><div class="node-foot">' +
-              '<span class="pill ' + (n.residential === 'residential' ? 'res' : (n.residential === 'datacenter' ? 'dc' : '')) + '">' + kind + '</span>' +
-              '<span class="muted">' + latency + '</span>' +
-              (speed ? '<span class="muted" title="VPN Gate 上报带宽">' + esc(speed) + '</span>' : '') +
-              (exitCountry ? '<span class="muted">出口 ' + exitCountry + '</span>' : '') +
-              (org ? '<span class="muted">' + org + '</span>' : '') +
-              '<div class="actions"><button class="primary" data-copy="' + esc(address) +
-              '" data-feedback="已复制 Windows 服务器地址">复制 Windows 地址</button>' +
-              '<button data-copy="' + esc('sstp://vpn:vpn@' + address) +
-              '" data-feedback="已复制 SSTP 链接">复制 SSTP 链接</button>' +
-              profile + '</div></div></div>';
-          });
-          html += '</section>';
-        });
-
-        if (!html) {
-          html = '<div class="empty">没有匹配的节点</div>';
-        }
-        list.innerHTML = html;
-
-        var allLinks = [];
-        groups.forEach(function (g) {
-          (g.nodes || []).forEach(function (n) {
-            allLinks.push('sstp://vpn:vpn@' + n.host + ':' + n.port);
-          });
-        });
-        document.getElementById('copy-all').onclick = function () { copyText(allLinks.join('\n')); };
-        document.getElementById('foot').textContent =
-          '当前显示 ' + total + ' 个节点；共 ' + allLinks.length + ' 个可用节点，每 5 分钟自动刷新。';
-      }
-
-      function load() {
-        var url = 'data.json?ts=' + Date.now();
-        fetch(url, { cache: 'no-store' })
-          .then(function (res) {
-            if (!res.ok) throw new Error('HTTP ' + res.status);
-            return res.json();
-          })
-          .then(function (data) {
-            var same = state.data && state.data.generated_at === data.generated_at;
-            state.data = data;
-            if (!same) {
-              renderStats();
-              render();
-            }
-          })
-          .catch(function (err) {
-            document.getElementById('list').innerHTML =
-              '<div class="empty">数据加载失败：' + esc(err.message) +
-              '<br /><br />若刚部署完成，请等待 1–2 分钟后刷新。</div>';
-          });
-      }
-
-      document.getElementById('list').addEventListener('click', function (event) {
-        var button = event.target.closest('button[data-copy]');
-        if (button) copyText(button.dataset.copy, button.dataset.feedback);
-      });
-
-      document.getElementById('search').addEventListener('input', function (e) {
-        state.keyword = String(e.target.value || '').trim().toLowerCase();
-        render();
-      });
-
-      document.querySelectorAll('.toolbar button[data-filter]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          document.querySelectorAll('.toolbar button[data-filter]').forEach(function (b) {
-            b.classList.remove('active');
-          });
-          btn.classList.add('active');
-          state.filter = btn.getAttribute('data-filter');
-          render();
-        });
-      });
-
-      document.getElementById('refresh').addEventListener('click', function () {
-        load();
-        toast('已刷新');
-      });
-
-      load();
-      state.timer = setInterval(load, 5 * 60 * 1000);
-    })();
-  </script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const smallScreen = matchMedia('(max-width:700px)');
+const regionNames = typeof Intl.DisplayNames === 'function' ? new Intl.DisplayNames(['zh-CN'], {type:'region'}) : null;
+const pageSize = 8;
+const labels = {residential:'住宅', datacenter:'机房', unknown:'未识别'};
+const colors = ['#91e0b7','#eac46d','#7fc4dd','#c2a8e2','#becfc8'];
+let entries = [], filtered = [], page = 0, selectedKey = '', updated = '', toastTimer;
+function regionName(group) {
+  const code = group.code || '';
+  return (regionNames && /^[A-Z]{2}$/.test(code) && regionNames.of(code)) || group.name || code || '未知地区';
+}
+function toast(message) {
+  clearTimeout(toastTimer);
+  $('toast').textContent = message;
+  $('toast').classList.add('show');
+  toastTimer = setTimeout(() => $('toast').classList.remove('show'), 1800);
+}
+async function copy(value, message) {
+  try {
+    await navigator.clipboard.writeText(value);
+  } catch {
+    const area = document.createElement('textarea');
+    area.value = value;
+    area.style.cssText = 'position:fixed;left:-10000px';
+    document.body.append(area);
+    const focused = document.activeElement;
+    area.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); }
+    finally { area.remove(); focused?.focus({preventScroll:true}); }
+    if (!copied) { toast('复制失败，请长按或选中字段复制'); return; }
+  }
+  toast(message);
+}
+function makeEntry(node, group) {
+  const name = regionName(group);
+  const host = node.host || node.ip;
+  const address = (host.includes(':') && !host.startsWith('[') ? '[' + host + ']' : host) + ':' + node.port;
+  const search = [name, group.name, group.code, host, node.ip, node.port, node.exit?.org, node.exit?.city, node.exit?.country].join(' ').toLowerCase();
+  return {node, name, code:group.code || '', kind:labels[node.residential] ? node.residential : 'unknown', address, search};
+}
+function summary(data, groups) {
+  const s = data.stats || {};
+  const metrics = [[entries.length,'可用节点'],[groups.length,'国家 / 地区'],[s.checked ?? '—','已检测节点']];
+  $('stats').innerHTML = metrics.map(([value,label]) => '<div class="metric"><b>'+esc(value)+'</b><span>'+label+'</span></div>').join('');
+  const ranked = groups.map(g => ({label:regionName(g), count:g.nodes.length})).sort((a,b) => b.count-a.count);
+  const slices = ranked.slice(0,4);
+  if (ranked.length > 4) slices.push({label:'其他',count:ranked.slice(4).reduce((sum,g) => sum+g.count,0)});
+  $('track').innerHTML = slices.map((g,i) => '<i style="flex:'+g.count+';background:'+colors[i]+'"></i>').join('');
+  $('legend').innerHTML = slices.map((g,i) => '<span><i style="background:'+colors[i]+'"></i>'+esc(g.label)+' '+g.count+'</span>').join('') || '暂无可用节点';
+  const previous = $('region').value;
+  $('region').replaceChildren(new Option('全部地区',''), ...groups.map(g => new Option(regionName(g)+' ('+g.nodes.length+')',g.code)));
+  if (groups.some(g => g.code === previous)) $('region').value = previous;
+  const timestamp = String(data.generated_at || '');
+  const date = new Date(timestamp.replace(/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})(:\d{2})? UTC$/,(_,day,hm,sec) => day+'T'+hm+(sec || ':00')+'Z'));
+  updated = Number.isFinite(date.getTime()) ? '更新于 '+date.toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}) : '更新于 '+(timestamp || '未知时间');
+  $('meta').title = timestamp;
+  $('run').textContent = '数据源 '+(data.source || 'VPN Gate')+' · 检测端 '+(data.worker_host || '—')+' · 住宅 '+(s.residential_est ?? '—')+' 个 · 机房 '+(s.datacenter_est ?? '—')+' 个 · 失败 '+(s.failed ?? '—')+' 个 · 耗时 '+(data.duration_s ?? '—')+' 秒。页面每 5 分钟读取一次最新结果。';
+  $('sub-url').textContent = $('sub-url').href;
+  $('copy-all').disabled = !entries.length;
+}
+const latency = n => n.latency_ms == null ? '—' : n.latency_ms+' ms';
+const speed = n => n.speed_bps == null ? '—' : (n.speed_bps/1e6).toFixed(1)+' Mbps';
+function field(label, value) {
+  const valid = value != null && value !== '';
+  return '<button class="field" '+(valid ? 'data-copy="'+esc(value)+'" data-label="'+label+'" title="复制'+label+'"' : 'disabled')+'><span class="field-label">'+label+'</span><code>'+esc(valid ? value : '—')+'</code></button>';
+}
+function showDetail(entry) {
+  const panel = $('detail');
+  panel.hidden = !entry;
+  if (!entry) return;
+  const {node:n, name, kind, address} = entry;
+  const link = 'sstp://vpn:vpn@'+address;
+  const profile = /^ovpn\/[0-9a-f]{64}\.ovpn$/.test(n.ovpn_path || '') ? '<a class="download" href="'+esc(n.ovpn_path)+'" download="'+esc(address.replace(/:/g,'-'))+'.ovpn">下载 .ovpn</a>' : '';
+  panel.innerHTML = '<div class="detail-accent"></div><div class="detail-inner"><div class="panel-head"><h3>连接参数</h3><span class="protocol">SSTP</span></div>'+
+    '<div class="detail-title"><strong>'+esc(name)+'</strong><span>'+labels[kind]+'出口</span></div><p class="detail-meta">'+esc([n.exit?.org, n.exit?.city, '上报带宽 '+speed(n)].filter(Boolean).join(' · '))+'</p>'+
+    '<p class="help">点击下方字段即可单独复制</p><div class="fields">'+field('服务器域名',n.host)+field('节点 IP',n.ip)+field('端口',n.port)+field('用户名','vpn')+field('密码','vpn')+'</div>'+
+    '<div class="actions"><button class="primary" data-copy="'+esc(address)+'" data-label=" Windows 地址">复制 Windows 地址</button><button data-copy="'+esc(link)+'" data-label=" SSTP 链接">复制 SSTP 链接</button></div>'+profile+'</div>';
+  if (smallScreen.matches) $('list').querySelector('.selected')?.after(panel);
+  else $('dock').append(panel);
+}
+function drawPage(focusRow=false) {
+  const panel = $('detail');
+  if (panel.parentElement !== $('dock')) $('dock').append(panel);
+  const start = page*pageSize;
+  const visible = filtered.slice(start,start+pageSize);
+  const entry = visible.find(e => e.address === selectedKey) || visible[0];
+  selectedKey = entry?.address || '';
+  $('list').innerHTML = visible.map((e,i) => {
+    const active = e === entry;
+    const sortedBySpeed = $('sort').value === 'speed';
+    return '<button class="row'+(active?' selected':'')+'" aria-pressed="'+active+'" data-index="'+i+'"><span class="region">'+esc(e.code || '—')+'</span><span class="row-main"><b>'+esc(e.node.ip || e.node.host)+'</b><small>'+esc([e.name,labels[e.kind],e.node.exit?.org].filter(Boolean).join(' · '))+'</small></span><span class="row-end"><b>'+esc(sortedBySpeed?speed(e.node):latency(e.node))+'</b><small>'+(sortedBySpeed?'上报带宽':'检测延迟')+'</small></span></button>';
+  }).join('') || '<div class="empty">'+(entries.length?'没有匹配的节点<button id="clear">清除筛选</button>':'本次检测暂无可用节点')+'</div>';
+  showDetail(entry);
+  $('count').textContent = visible.length ? (start+1)+'–'+(start+visible.length)+' / '+filtered.length+' 个节点' : '0 个节点';
+  $('prev').disabled = page === 0;
+  $('next').disabled = start+pageSize >= filtered.length;
+  if (focusRow) $('list').querySelector('.selected')?.focus({preventScroll:true});
+}
+function filter(reset=true) {
+  const query = $('search').value.trim().toLowerCase();
+  const bySpeed = $('sort').value === 'speed';
+  filtered = entries.filter(e => (!$('region').value || e.code === $('region').value) && (!$('kind').value || e.kind === $('kind').value) && e.search.includes(query));
+  filtered.sort((a,b) => bySpeed ? (b.node.speed_bps ?? -1)-(a.node.speed_bps ?? -1) : (a.node.latency_ms ?? Infinity)-(b.node.latency_ms ?? Infinity));
+  page = reset ? 0 : Math.min(page,Math.max(0,Math.ceil(filtered.length/pageSize)-1));
+  drawPage();
+}
+async function refresh(manual=false) {
+  if ($('refresh').disabled) return;
+  $('refresh').disabled = true;
+  try {
+    const response = await fetch('data.json?ts='+Date.now(),{cache:'no-store'});
+    if (!response.ok) throw new Error('HTTP '+response.status);
+    const data = await response.json();
+    const groups = Object.values(data.countries || {}).filter(g => g.nodes?.length);
+    entries = groups.flatMap(g => g.nodes.map(n => makeEntry(n,g)));
+    summary(data,groups);
+    $('meta').textContent = updated;
+    filter(false);
+    if (manual) toast('已读取最新检测结果');
+  } catch {
+    $('meta').textContent = updated ? '刷新失败 · '+updated : '读取失败，请点击刷新重试';
+  } finally { $('refresh').disabled = false; }
+}
+$('search').addEventListener('input',() => filter());
+for (const id of ['kind','sort','region']) $(id).addEventListener('change',() => filter());
+$('list').addEventListener('click',event => {
+  const row = event.target.closest('.row');
+  if (row) {
+    selectedKey = filtered[page*pageSize+Number(row.dataset.index)].address;
+    drawPage(true);
+    if (smallScreen.matches) $('list').querySelector('.selected')?.scrollIntoView({block:'start'});
+  } else if (event.target.id === 'clear') {
+    for (const id of ['search','region','kind']) $(id).value = '';
+    filter(); $('search').focus();
+  }
+});
+$('detail').addEventListener('click',event => {
+  const btn = event.target.closest('[data-copy]');
+  if (btn) copy(btn.dataset.copy,'已复制'+btn.dataset.label);
+});
+$('copy-all').onclick = () => copy(entries.map(e => 'sstp://vpn:vpn@'+e.address).join('\n'),'已复制全部 '+entries.length+' 个节点链接');
+for (const [id,step] of [['prev',-1],['next',1]]) $(id).onclick = () => {
+  page += step;
+  drawPage();
+  $('list').scrollIntoView({block:'nearest'});
+};
+smallScreen.addEventListener('change',() => drawPage());
+$('refresh').onclick = () => refresh(true);
+refresh();
+setInterval(refresh,300000);
+</script>
 </body>
 </html>
