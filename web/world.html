@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#112e2b">
+<title>全球 IP 线路 · VPN Gate</title>
+<style>
+:root {color-scheme:light;--ink:#17302c;--muted:#586d66;--line:#dbe6df;--green:#006e58;--paper:#f4f7f3;--white:#fff}
+* {box-sizing:border-box}
+body {margin:0;background:var(--paper);color:var(--ink);font:14px/1.6 Inter,"Segoe UI","Microsoft YaHei",sans-serif}
+header {background:#fff;border-bottom:1px solid var(--line)}
+nav,main {width:min(1190px,calc(100% - 44px));margin:auto}
+nav {display:flex;justify-content:space-between;align-items:center;min-height:58px;gap:12px}
+a {color:var(--green);text-underline-offset:3px}
+main {padding:24px 0 44px}
+.hero {background:#112e2b;color:#fff;border-radius:16px;padding:28px 32px;display:flex;justify-content:space-between;align-items:center;gap:24px}
+h1,h2,p {margin:0}
+h1 {font-size:clamp(26px,4vw,38px);line-height:1.2}
+h2 {font-size:20px}
+.hero p {color:#c4dbd2;margin-top:8px}
+.metrics {display:flex;gap:24px;flex-wrap:wrap}
+.metric {display:grid;min-width:72px;color:#c4dbd2;font-size:12px}
+.metric strong {color:#ddf5dc;font:600 28px/1.25 Consolas,monospace}
+.panel {background:#fff;border:1px solid var(--line);border-radius:14px;margin-top:16px;overflow:hidden}
+.toolbar {padding:16px;display:grid;gap:10px;border-bottom:1px solid var(--line)}
+.quick,.filters,.footer,.links,.row-title {display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+button,select,input {font:inherit;color:inherit;background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+button,select {cursor:pointer}
+button:hover {background:#e9f5ee;border-color:#93c1b0}
+button:disabled {opacity:.48;cursor:default}
+button[aria-pressed=true] {background:#dcefe4;color:#07513f;border-color:#9ac6b3;font-weight:650}
+:focus-visible {outline:3px solid #18a68a;outline-offset:2px}
+input {flex:1 1 190px;min-width:0;background:#f7faf7}
+select {max-width:100%}
+.status-bar {display:flex;gap:10px;align-items:center;justify-content:space-between}
+.dim {color:var(--muted);font-size:12px}
+.row {display:grid;grid-template-columns:minmax(125px,.85fr) minmax(220px,1.4fr) minmax(160px,.9fr) minmax(120px,.75fr);gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid #e8eee9}
+.cols {color:var(--muted);font-size:12px;background:#f7faf7;padding-block:8px}
+.row > div {min-width:0;overflow-wrap:anywhere}
+.row-title {font-weight:650}
+.cc {color:#125840;background:#e7f2e9;border-radius:5px;padding:0 5px;font:600 12px/1.7 Consolas,monospace}
+.copy-ip {font-family:Consolas,monospace;font-weight:650;color:#064f3e;padding:3px 7px}
+.host {display:block;color:var(--muted);margin-top:3px}
+.links {gap:4px 9px}
+.footer {justify-content:space-between;padding:12px 16px}
+.empty {text-align:center;padding:32px 12px;color:var(--muted)}
+details {margin-top:14px;color:var(--muted)}
+summary {cursor:pointer;width:fit-content}
+details ul {padding-left:20px}
+#feedback {position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#16342f;color:#fff;padding:8px 14px;border-radius:9px;pointer-events:none}
+@media(max-width:700px) {
+  nav,main {width:calc(100% - 24px)}
+  main {padding-top:12px}
+  .hero {display:block;padding:20px 16px}
+  .metrics {margin-top:16px;gap:15px}
+  .row {grid-template-columns:1fr 1fr;gap:8px;padding:11px 12px}
+  .cols {display:none}
+  .toolbar {padding:12px}
+  .filters input {flex-basis:100%}
+}
+</style>
+</head>
+<body>
+<header><nav><strong>VPN Gate / 全球 IP 线路</strong><a href="./">返回 SSTP 检测</a></nav></header>
+<main>
+<section class="hero">
+  <div><h1>全球 IP 线路</h1><p>按国家、协议或服务商查找公网 VPN 入口。</p></div>
+  <div class="metrics" id="metrics"></div>
+</section>
+<section class="panel" aria-labelledby="directory-title">
+  <div class="toolbar">
+    <div class="status-bar"><h2 id="directory-title">线路目录</h2><small class="dim" id="status" role="status">正在读取目录…</small></div>
+    <div class="quick" aria-label="快捷地区">
+      <button data-region="ALL" aria-pressed="true">全球</button>
+      <button data-region="CN" aria-pressed="false">中国大陆</button>
+      <button data-region="US" aria-pressed="false">美国</button>
+      <button data-region="EU" aria-pressed="false">欧洲</button>
+    </div>
+    <div class="filters">
+      <input id="search" type="search" placeholder="搜索 IP、域名、城市或国家" aria-label="搜索线路">
+      <select id="country" aria-label="入口 IP 国家或地区"><option value="">全部国家 / 地区</option></select>
+      <select id="protocol" aria-label="协议"><option value="">全部协议</option></select>
+      <select id="provider" aria-label="服务商"><option value="">全部来源</option></select>
+      <label><input type="checkbox" id="verified"> Worker 实测</label>
+    </div>
+  </div>
+  <div class="row cols" aria-hidden="true"><div>入口 IP 归属</div><div>入口与域名</div><div>协议与验证</div><div>账号与配置</div></div>
+  <div id="rows"></div>
+  <div class="footer"><span class="dim" id="count"></span><div><button id="prev" disabled>上一页</button> <button id="next" disabled>下一页</button></div></div>
+</section>
+<details><summary>数据来源与验证说明</summary>
+  <ul id="sources"></ul>
+  <p>目录按入口 IPv4 的归属筛选。登录后的出口由服务商分配。Worker 实测线路的出口国家另有标注。</p>
+  <p>OpenVPN 用服务商的配置文件导入。L2TP/IPsec 在 iPhone 系统 VPN 里填写域名、服务商账号和共享密钥。WireGuard 配置由账号后台生成。</p>
+  <p>入口归属数据来自 <a href="https://github.com/sapics/ip-location-db/tree/main/dbip-country">DB-IP Lite</a>。</p>
+</details>
+</main>
+<div id="feedback" role="status" hidden></div>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+const names = new Intl.DisplayNames(['zh-CN'], {type:'region'});
+const collator = new Intl.Collator('zh-CN');
+const europe = new Set('AD AL AT AX BA BE BG BY CH CY CZ DE DK EE ES FI FO FR GB GG GI GR HR HU IE IM IS IT JE LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS RU SE SI SJ SK SM TR UA VA XK'.split(' '));
+const controls = ['country','protocol','provider'].map(el);
+const quick = [...document.querySelectorAll('[data-region]')];
+const perPage = 16;
+let records = [];
+let region = 'ALL';
+let page = 0;
+let timer;
+const countryName = cc => cc === 'CN' ? '中国大陆' : (/^[A-Z]{2}$/.test(cc) ? names.of(cc) : cc);
+const dateLabel = date => date ? new Date(date).toLocaleString('zh-CN', {timeZone:'Asia/Shanghai',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}) : '—';
+
+function node(tag, label='', className='') {
+  const item = document.createElement(tag);
+  item.textContent = label;
+  item.className = className;
+  return item;
+}
+function link(label, href) {
+  const item = node('a', label);
+  item.href = href;
+  return item;
+}
+function metric(value, label) {
+  const box = node('div', '', 'metric');
+  box.append(node('strong', value),node('span',label));
+  return box;
+}
+async function copy(value) {
+  let message = '已复制 ' + value;
+  try {
+    await navigator.clipboard.writeText(value);
+  } catch {
+    const area = node('textarea',value);
+    area.style.position = 'fixed';
+    document.body.append(area);
+    area.select();
+    try {
+      if (!document.execCommand('copy')) message = '请手动选择并复制地址';
+    } catch {
+      message = '请手动选择并复制地址';
+    } finally {
+      area.remove();
+    }
+  }
+  const feedback = el('feedback');
+  feedback.textContent = message;
+  feedback.hidden = false;
+  clearTimeout(timer);
+  timer = setTimeout(() => { feedback.hidden = true; }, 1600);
+}
+function inRegion(record) {
+  return region === 'ALL' || (region === 'EU' ? europe.has(record.cc) : region === record.cc);
+}
+function countryOptions() {
+  const picker = el('country');
+  const codes = [...new Set(records.filter(inRegion).map(r => r.cc))];
+  codes.sort((a,b) => collator.compare(countryName(a),countryName(b)));
+  picker.replaceChildren(new Option('全部国家 / 地区',''),...codes.map(cc => new Option(countryName(cc),cc)));
+}
+function detailsRow(r) {
+  const row = node('article','','row');
+  const place = node('div');
+  const title = node('div','','row-title');
+  title.append(node('span',r.cc,'cc'),node('span',countryName(r.cc)));
+  place.append(title,node('div',[r.city,r.carrier].filter(Boolean).join(' · '),'dim'));
+  const address = node('div');
+  const copyIP = node('button',r.ip,'copy-ip');
+  copyIP.title = '复制入口 IP';
+  copyIP.onclick = () => copy(r.ip);
+  const domain = node('button',r.host);
+  domain.className = 'host';
+  domain.title = '复制服务器域名';
+  domain.onclick = () => copy(r.host);
+  address.append(copyIP,domain);
+  const connection = node('div');
+  const status = r.checked ? 'Worker 实测' + (r.check_region ? ' · 出口 ' + countryName(r.check_region) : '') : '入口归属已核对';
+  connection.append(node('strong',r.protocol),node('div',r.ports || (r.secret ? '共享密钥 ' + r.secret : ''),'dim'),node('div',status,'dim'));
+  const access = node('div');
+  const actions = node('div','','links');
+  actions.append(link(r.source,r.url));
+  if (r.profile) {
+    actions.append(link(r.source === 'VPN Jantit' ? '下载配置包' : r.source === 'Mullvad' ? '生成配置' : '下载 .ovpn',r.profile));
+  }
+  if (r.signup) actions.append(link('申请账号',r.signup));
+  access.append(node('div',r.account,'dim'),actions);
+  row.append(place,address,connection,access);
+  return row;
+}
+function render(reset=false) {
+  if (reset) page = 0;
+  const [country,protocol,provider] = controls.map(x => x.value);
+  const keyword = el('search').value.trim().toLowerCase();
+  const found = records.filter(r =>
+    inRegion(r) && (!country || country === r.cc) && (!protocol || protocol === r.protocol) &&
+    (!provider || provider === r.source) && (!el('verified').checked || r.checked) && r.search.includes(keyword));
+  const start = page * perPage;
+  const visible = found.slice(start,start + perPage);
+  el('rows').replaceChildren(...(visible.length ? visible.map(detailsRow) : [node('p','没有匹配的线路','empty')]));
+  el('count').textContent = visible.length ? (start+1) + '–' + (start+visible.length) + ' / ' + found.length + ' 条线路' : '0 条线路';
+  el('prev').disabled = page === 0;
+  el('next').disabled = start+perPage >= found.length;
+}
+for (const button of quick) {
+  button.onclick = () => {
+    region = button.dataset.region;
+    quick.forEach(item => item.setAttribute('aria-pressed',String(item === button)));
+    countryOptions();
+    render(true);
+  };
+}
+el('search').addEventListener('input', () => render(true));
+for (const item of [...controls,el('verified')]) item.addEventListener('change', () => render(true));
+for (const [id,step] of [['prev',-1],['next',1]]) {
+  el(id).onclick = () => {
+    page += step;
+    render();
+    el('directory-title').scrollIntoView({block:'start'});
+  };
+}
+
+async function load() {
+  try {
+    const response = await fetch('directory.json', {cache:'no-store'});
+    if (!response.ok) throw new Error();
+    const data = await response.json();
+    records = data.entries.map(r => ({
+      ...r,search:[r.ip,r.host,r.cc,countryName(r.cc),r.city,r.carrier,r.source,r.protocol].join(' ').toLowerCase()
+    }));
+    records.sort((a,b) => Number(Boolean(b.checked))-Number(Boolean(a.checked)) || a.cc.localeCompare(b.cc));
+    el('metrics').replaceChildren(metric(new Set(records.map(r => r.ip)).size,'公网 IPv4'),metric(new Set(records.map(r => r.cc)).size,'国家 / 地区'),metric(Object.keys(data.sources).length,'数据来源'));
+    el('status').textContent = data.warning || ('更新于 ' + dateLabel(data.generated_at) + ' 北京时间');
+    el('sources').replaceChildren(...Object.entries(data.sources).map(([name,s]) => node('li',name + ' · ' + s.count + ' 条 · ' + dateLabel(s.time) + (s.stale ? ' · 此次未更新' : '') + (s.skipped_pages ? ' · ' + s.skipped_pages + ' 个页面未能收录' : ''))));
+    for (const [id,key] of [['protocol','protocol'],['provider','source']]) {
+      for (const value of [...new Set(records.map(r => r[key]))].sort()) el(id).add(new Option(value,value));
+    }
+    countryOptions();
+    render();
+  } catch {
+    el('status').textContent = '读取失败';
+    const retry = node('button','重试');
+    retry.onclick = load;
+    el('rows').replaceChildren(node('p','暂时无法读取全球线路目录','empty'),retry);
+  }
+}
+load();
+</script>
+</body>
+</html>

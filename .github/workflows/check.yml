@@ -1,6 +1,9 @@
 name: VPN Gate Node Check
 
 on:
+  push:
+    branches: [main]
+    paths: ['directory.py', 'web/**', 'requirements.txt', '.github/workflows/check.yml']
   schedule:
     - cron: '*/30 * * * *'
   workflow_dispatch:
@@ -71,6 +74,9 @@ jobs:
           MAX_CHECK_NODES: ${{ github.event.inputs.max_nodes || '0' }}
           MIN_SUCCESS_RATIO: '0'
         run: python vpngate.py
+
+      - name: Discover public VPN endpoints
+        run: python directory.py
 
       - name: Ensure GitHub Pages is enabled
         env:
